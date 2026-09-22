@@ -170,12 +170,22 @@ function simulateSendFailure(): boolean {
  * Nothing else in the campaign can start until this returns — twelve
  * facilities are waiting on one letter — so it is the single point where a
  * slow or rate-limited provider could eat the whole sixty-second cold open
- * (CLAUDE.md section 7.2). Twelve seconds is long enough for a normal call and
- * short enough that a bad one costs a fraction of the budget. The canonical
- * letter asks the same five questions; it is simply not personalised, and the
- * thread view says so by naming `canonical-fallback` as its author.
+ * (CLAUDE.md section 7.2). The canonical letter asks the same five questions;
+ * it is simply not personalised, and the thread view says so by naming
+ * `canonical-fallback` as its author.
+ *
+ * Thirty seconds, from measurement rather than taste. Across the first thirty
+ * production searches the draft took a median of 15.8s and at most 22.0s when
+ * it succeeded — one run cleared the old 22s bar by fourteen milliseconds —
+ * while five of the thirty aborted and fell back. A deadline set at the
+ * observed maximum is not a deadline, it is a coin toss, and it was landing
+ * the unpersonalised letter in front of roughly one visitor in six. Thirty
+ * leaves real headroom above the tail and still bounds the damage: it only
+ * changes what happens on a slow call, because a normal one has returned long
+ * before. Reasoning effort is already dialled down in `ai/provider.ts`; this is
+ * the clock, not the model.
  */
-const LETTER_DRAFT_DEADLINE_MS = 22_000;
+const LETTER_DRAFT_DEADLINE_MS = 30_000;
 
 /** How long we keep asking the component what happened to an outbound message. */
 const RECONCILE_DELAYS_MS = [2_000, 6_000, 15_000, 40_000];
