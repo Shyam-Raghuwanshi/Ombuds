@@ -12,7 +12,7 @@
 - **Auth:** Convex Auth
 - **AI models:** gpt-5-mini, gpt-5. Routed per task in `convex/ai/provider.ts`, the only file that names a model
 - **Started:** 2026-08-27T14:32:17Z
-- **Last updated:** 2026-09-17T19:14:18Z
+- **Last updated:** 2026-09-22T16:01:06Z
 
 ## Log
 
@@ -825,3 +825,16 @@ bankruptcy PDF, social posts about other facilities, and law-firm pages written
 to rank for "<facility> lawsuit" — two of those domains joined the exclude list.
 That is the triage working, not an empty feature: what exists for these homes is
 advertising, and advertising is not reporting.
+
+### 2026-09-22 - e3ec2d9
+The family's opening letter is written by gpt-5, with a canonical stand-in when
+the model is too slow — and the stand-in was firing far more often than anyone
+had checked. Across the first thirty production searches the draft takes a
+median of 15.8s and at most 22.0s when it succeeds, against a 22s deadline: five
+of the thirty aborted and sent the unpersonalised letter, and one success
+cleared the bar by fourteen milliseconds. Nothing else in a campaign can start
+until the letter exists, which is why that bound is deliberately tight; but a
+deadline set at the observed maximum is a coin toss. Raised to 30s, which sits
+above the tail and only changes what happens on a slow call, since a normal one
+has long since returned. Reasoning effort was already low in
+`convex/ai/provider.ts` — this was the clock, not the model (`convex/email.ts`).
