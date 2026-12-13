@@ -88,7 +88,7 @@ function ColdOpen({
           // A limit explains itself; anything else gets the general sentence.
           e instanceof ConvexError && typeof e.data === "string"
             ? e.data
-            : "We could not open the sample search just now. This is our backend, not your connection — pressing the button again usually works.",
+            : "We could not open the example search just now. This is our backend, not your connection — trying again usually works.",
         );
       })
       .finally(() => setBusy(false));
@@ -114,29 +114,37 @@ function ColdOpen({
         publishes.
       </p>
 
+      {/* The family's own ZIP is the main door. The sample search used to be
+          the big button, because this started as a hackathon entry and a judge
+          needed to see the whole thing work in one click. A family is not a
+          judge: the sample is twelve homes in Pomona, California, answered by
+          scripted personas, and leading with it sent people from Ohio to a
+          board about California full of simulated replies. It stays, one line
+          down, for anyone who wants to see how it works before typing. */}
       <button
-        onClick={start}
-        disabled={busy || !ready}
+        onClick={onSearchOwn}
         className="btn btn-primary btn-lg mt-8 w-full sm:w-auto"
       >
-        {busy ? "Opening the board…" : "See a real search"}
+        Search near your ZIP code
       </button>
 
       <p className="t-body measure mt-3 text-muted">
-        Twelve real Medicare-certified facilities near Pomona, California, with
-        their real inspection records. No sign-up, no email address, no form.
+        Every Medicare-certified facility near you, ranked by its inspection
+        record. No sign-up, no email address.
       </p>
 
-      {/* The sample search is for someone who has never seen this. Anyone with
-          a parent and a town of their own needs the other door, and it has to
-          be visible without scrolling — a family in a hospital waiting room
-          should not have to work out that the demo is not the product. */}
-      <p className="t-body mt-6">
-        <button onClick={onSearchOwn} className="link font-bold">
-          Or search your own ZIP code
+      <p className="t-body measure mt-6">
+        <button
+          onClick={start}
+          disabled={busy || !ready}
+          className="link font-bold disabled:opacity-55"
+        >
+          {busy ? "Opening the example…" : "Not ready yet? See an example search"}
         </button>{" "}
         <span className="text-muted">
-          — every certified facility near you, ranked by its inspection record.
+          — twelve real facilities near Pomona, California, with their real
+          inspection records. The facilities' email replies in the example are
+          simulated.
         </span>
       </p>
 
@@ -149,7 +157,7 @@ function ColdOpen({
       {error && (
         <div className="mt-6">
           <ErrorState
-            title="The sample search did not open."
+            title="The example search did not open."
             detail={error}
             onRetry={start}
           />

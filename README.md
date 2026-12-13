@@ -13,11 +13,11 @@ Built for the Convex All Gas Hackathon. The dated build log is in [`hackathon.md
 ## Try it in 60 seconds
 
 1. Open the live app. You are signed in anonymously in the background.
-2. Press **See a real search**. A board opens with twelve real facilities near Pomona, California, each with its real federal inspection record on the left.
+2. Press **Not ready yet? See an example search** (under the main **Search near your ZIP code** button). A board opens with twelve real facilities near Pomona, California, each with its real federal inspection record on the left.
 3. Watch the right-hand column. Letters go out through AgentMail within about twenty seconds, and replies start landing about ten seconds after that. The counters at the top move without a refresh.
 4. One facility answers everything except the price. Within about a minute the agent writes back **in the same thread**, on its own, and the row fills in with a monthly cost. Press **Read the emails** on that row to see both rounds.
 5. Click any facility name for the full federal record. That page shows immediate-jeopardy findings in a red banner, each finding in plain English, the pattern across years, and how the contact address was found.
-6. Or go back and choose **Search your own ZIP code**. Every certified facility within range appears as you type.
+6. Or go back and press **Search near your ZIP code**. Every certified facility within range appears as you type.
 
 > **No real facility is emailed.** These are real, understaffed nursing homes caring for vulnerable people, so every letter is addressed to an inbox we control and a scripted persona plays the facility. The letters, the delivery, the parsing and the follow-up are real; the recipient is us. The board and every thread say so. See [`convex/lib/sendGuard.ts`](convex/lib/sendGuard.ts): two separate environment flags, both off by default, must be set before a facility's own address can be returned.
 
