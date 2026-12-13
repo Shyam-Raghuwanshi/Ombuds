@@ -112,6 +112,12 @@ export default defineSchema({
     // twelve results and none were about this home" is a finding; a blank
     // section is indistinguishable from a feature that never ran.
     newsResultsReviewed: v.optional(v.number()),
+    // When this facility's inspection findings were last pulled from CMS.
+    // Findings are loaded lazily, one facility at a time, so "no rows" means
+    // either a clean record or a record nobody has loaded yet — and those must
+    // never be confused. A facility loaded before this field existed is
+    // recognised by having rows at all.
+    deficienciesSyncedAt: v.optional(v.number()),
     lastCmsSync: v.number(),
   })
     .index("by_ccn", ["ccn"])
@@ -539,4 +545,70 @@ export default defineSchema({
     city: v.string(),
     state: v.string(),
   }).index("by_zip", ["zip"]),
+
+  // =========================================================================
+  // Revenue — paid by families and professionals, never by facilities
+  // =========================================================================
+  //
+  // The referral model pays a placement service roughly a month's rent per
+  // move-in, and that is the money Ombuds refuses. Whatever we charge has to
+  // come from the people the ranking serves, so there are exactly two payers
+  // here: a family buying a report on its own shortlist, and a professional
+  // (discharge planner, care manager, elder-law attorney) who places families
+  // every month. See BUSINESS.md.
+
+  // One request to pay us. A family's shortlist report, or a professional
+  // asking for access. Written before any payment is taken, so a request that
+  // never reaches checkout is still a measured signal of demand.
+  leads: defineTable({
+    kind: v.union(v.literal("family_report"), v.literal("professional")),
+    // Short public reference, e.g. "OMB-7K2QXD". Passed to the hosted checkout
+    // so a payment can be matched to the request without our storing anything
+    // the payment provider already holds.
+    ref: v.string(),
+    email: v.string(),
+    name: v.optional(v.string()),
+    userId: v.optional(v.id("users")),
+    searchId: v.optional(v.id("searches")),
+    zip: v.optional(v.string()),
+    // Professionals only.
+    organization: v.optional(v.string()),
+    role: v.optional(v.string()),
+    familiesPerMonth: v.optional(v.number()),
+    note: v.optional(v.string()),
+    // The price shown at the moment they asked, so a later price change never
+    // rewrites what someone agreed to.
+    priceUsd: v.number(),
+    status: v.union(
+      v.literal("requested"), // left their details; no checkout configured
+      v.literal("checkout_started"), // sent to the hosted checkout
+      v.literal("paid"),
+      v.literal("fulfilled"),
+      v.literal("refunded"),
+      v.literal("cancelled"),
+    ),
+    // Where the request came from: "board", "home", "facility_page", "seo".
+    source: v.string(),
+    paidAt: v.optional(v.number()),
+    amountPaidUsd: v.optional(v.number()),
+    fulfilledAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_ref", ["ref"])
+    .index("by_status", ["status", "createdAt"])
+    .index("by_email", ["email"])
+    .index("by_created", ["createdAt"]),
+
+  // The funnel, one row per step a visitor took. Counted, never profiled: no
+  // IP, no user agent, no fingerprint. Enough to answer "of the families who
+  // saw the offer, how many asked for it?" and nothing more.
+  funnelEvents: defineTable({
+    name: v.string(),
+    userId: v.optional(v.id("users")),
+    searchId: v.optional(v.id("searches")),
+    ccn: v.optional(v.string()),
+    source: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_name_time", ["name", "createdAt"]),
 });

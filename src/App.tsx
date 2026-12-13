@@ -12,6 +12,7 @@ import { LicensingCrawl } from "./LicensingCrawl";
 import { ErrorBoundary, ErrorState, Loading, ThemeToggle } from "./ui";
 import { LogoMark } from "./Logo";
 import NewSearch from "./NewSearch";
+import { OfferPage, Pricing, useTrack } from "./Offer";
 
 /**
  * Anonymous sign-in fires silently on mount, so a judge opening the live URL
@@ -301,11 +302,56 @@ type View =
   | { name: "thread"; searchId: Id<"searches">; inquiryId: Id<"inquiries"> }
   // `searchId` is the board the family came from, so Back returns them to it
   // rather than dropping them on the front page mid-campaign.
-  | { name: "facility"; ccn: string; searchId?: Id<"searches"> };
+  | { name: "facility"; ccn: string; searchId?: Id<"searches"> }
+  | { name: "offer"; focus: "report" | "pro"; zip?: string };
+
+/**
+ * Where a link from outside the app asked to land.
+ *
+ * The public facility pages (convex/seo.ts) are plain HTML, and their buttons
+ * link here with a query string: a facility's full record, a search near its
+ * ZIP, or the paid offers. Read once, on load; App clears it from the address
+ * bar afterwards so a reload does not replay it. Pure, because React may call a
+ * state initializer twice.
+ */
+function readDeepLink(): { view: View | null; fromSeo: boolean; zip?: string } {
+  const params = new URLSearchParams(window.location.search);
+  const fromSeo = params.get("from") === "seo";
+  const ccn = params.get("facility")?.toUpperCase();
+  const zipRaw = params.get("zip")?.replace(/[^0-9]/g, "").slice(0, 5);
+  const zip = zipRaw && zipRaw.length === 5 ? zipRaw : undefined;
+  const offer = params.get("offer");
+
+  let view: View | null = null;
+  if (ccn && /^[0-9A-Z]{6}$/.test(ccn)) view = { name: "facility", ccn };
+  else if (offer === "report" || offer === "pro") view = { name: "offer", focus: offer, zip };
+  else if (zip || offer === "search") view = { name: "new" };
+
+  return { view, fromSeo, zip };
+}
 
 export default function App() {
   const { isAuthenticated, signInFailed } = useSilentAnonymousSignIn();
-  const [view, setView] = useState<View>({ name: "home" });
+  const [deepLink] = useState(readDeepLink);
+  const [view, setView] = useState<View>(deepLink.view ?? { name: "home" });
+  const track = useTrack();
+
+  useEffect(() => {
+    if (window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
+
+  // Counted once sign-in has settled, so the event can carry the visitor.
+  const countedArrival = useRef(false);
+  useEffect(() => {
+    if (countedArrival.current || !deepLink.fromSeo || !isAuthenticated) return;
+    countedArrival.current = true;
+    track("seo_click_through", {
+      ccn: deepLink.view?.name === "facility" ? deepLink.view.ccn : undefined,
+      source: deepLink.view?.name ?? "home",
+    });
+  }, [deepLink, isAuthenticated, track]);
 
   // A family who has already run a search lands back on their board rather
   // than on the pitch.
@@ -319,7 +365,8 @@ export default function App() {
   // because the case that matters is a family who arrives with no search, starts
   // one, and then asks to go home.
   const searches = useQuery(api.searches.mySearches, isAuthenticated ? {} : "skip");
-  const landed = useRef(false);
+  // A family who followed a link somewhere specific goes there, not to the board.
+  const landed = useRef(deepLink.view !== null);
   useEffect(() => {
     if (landed.current || !searches) return;
     landed.current = true;
@@ -370,6 +417,7 @@ export default function App() {
             />
             <Thesis />
             <HowItWorks />
+            <Pricing onOpen={(focus) => setView({ name: "offer", focus })} />
             {/* The facility names in these columns are the way into the full
                 record. A separate row of "CCN 055016" buttons underneath was
                 asking a family to click a federal certification number to find
@@ -385,9 +433,20 @@ export default function App() {
         {view.name === "new" && (
           <ErrorBoundary fallbackLabel="on the search form" onReset={goHome}>
             <NewSearch
+              initialZip={deepLink.zip}
               ready={isAuthenticated}
               onCancel={goHome}
               onStarted={(searchId) => setView({ name: "board", searchId })}
+            />
+          </ErrorBoundary>
+        )}
+
+        {view.name === "offer" && (
+          <ErrorBoundary fallbackLabel="on this page" onReset={goHome}>
+            <OfferPage
+              focus={view.focus}
+              zip={view.zip}
+              onSearch={() => setView({ name: "new" })}
             />
           </ErrorBoundary>
         )}
@@ -445,7 +504,9 @@ export default function App() {
             by email, labelled with the date they told us. Ombuds reports
             public records and relays what facilities tell us. It is not
             medical, legal, or financial advice, and we take no money from
-            facilities.
+            facilities. Ombuds is independent and is not part of, or endorsed
+            by, any state Long-Term Care Ombudsman Program — a free government
+            advocate for residents that every state runs.
           </p>
         </div>
       </footer>

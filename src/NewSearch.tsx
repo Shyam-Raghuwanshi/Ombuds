@@ -61,13 +61,16 @@ export default function NewSearch({
   onStarted,
   onCancel,
   ready,
+  initialZip,
 }: {
   onStarted: (id: Id<"searches">) => void;
   onCancel: () => void;
   ready: boolean;
+  /** Prefilled when a public facility page linked here with its ZIP. */
+  initialZip?: string;
 }) {
   const [label, setLabel] = useState("");
-  const [zip, setZip] = useState("");
+  const [zip, setZip] = useState(initialZip ?? "");
   const [radiusMiles, setRadius] = useState(25);
   const [careLevel, setCareLevel] = useState<CareLevel>("assisted");
   const [budget, setBudget] = useState("");

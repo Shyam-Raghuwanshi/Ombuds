@@ -311,14 +311,20 @@ export const translateFacility = action({
     translated: number;
     failed: number;
   }> => {
-    const pairs: Array<{
-      tag: string;
-      scopeSeverity: string;
-      tagDescription: string;
-    }> = await ctx.runQuery(
+    type Pair = { tag: string; scopeSeverity: string; tagDescription: string };
+    let pairs: Pair[] = await ctx.runQuery(
       internal.deficiencies.distinctPairsForFacility,
       { ccn },
     );
+    if (pairs.length === 0) {
+      // Possibly a record nobody has loaded yet rather than a clean one. Load
+      // it (one CMS query, no model) and look again; the page is reactive, so
+      // the findings appear as soon as they land.
+      const loaded = await ctx.runAction(internal.cms.ensureDeficiencies, { ccns: [ccn] });
+      if (loaded.pulled > 0) {
+        pairs = await ctx.runQuery(internal.deficiencies.distinctPairsForFacility, { ccn });
+      }
+    }
     if (pairs.length === 0) {
       return { ccn, distinctPairs: 0, alreadyCached: 0, translated: 0, failed: 0 };
     }

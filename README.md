@@ -23,6 +23,26 @@ Built for the Convex All Gas Hackathon. The dated build log is in [`hackathon.md
 
 ---
 
+## Revenue and public pages
+
+Ombuds is paid by families and professionals, never by facilities. The plan, pricing, unit economics and the next 90 days are in [`BUSINESS.md`](BUSINESS.md).
+
+- **Shortlist report** — one-time, offered under every board and on the front page. We contact every facility on the family's shortlist for them and send a written comparison. With no `OMBUDS_REPORT_CHECKOUT_URL` set, a request is recorded and nothing is charged; with one set, the buyer goes to that hosted checkout with a reference to match the payment ([`convex/revenue.ts`](convex/revenue.ts), [`src/Offer.tsx`](src/Offer.tsx)).
+- **Professional access** — a lead form for discharge planners, social workers, care managers and elder-law attorneys.
+- **Funnel counting** — offer viewed, opened, requested, sent to checkout; public page viewed and clicked through. No IP, no user agent, no fingerprint.
+- **Public facility pages** — `/nursing-homes`, `/nursing-homes/<state>`, `/nursing-homes/<state>/<ccn>-<name>`, plus `/sitemap.xml` and `/robots.txt`. Server-rendered HTML for every facility in the catalog, so the federal record can be found by the name families type ([`convex/seo.ts`](convex/seo.ts)). A facility whose findings have never been loaded says so and is marked `noindex` rather than reading as a clean record; its first view loads them from CMS, within a budget.
+
+Operator commands:
+
+```bash
+npx convex run revenue:funnelStats '{"days":7}' --prod
+npx convex run revenue:listLeads '{"status":"requested"}' --prod
+npx convex run revenue:markPaid '{"ref":"OMB-7K2QXD","amountUsd":49}' --prod
+npx convex run revenue:markFulfilled '{"ref":"OMB-7K2QXD"}' --prod
+```
+
+---
+
 ## What each sponsor actually does
 
 ### OpenAI: reasoning on both halves

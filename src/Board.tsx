@@ -7,6 +7,7 @@ import { fmtDate } from "./severity";
 import { facilityName } from "./facilityName";
 import { QUESTION_KEYS, QUESTION_LABEL } from "../convex/lib/questions";
 import { Empty, Loading } from "./ui";
+import { ReportOffer } from "./Offer";
 import {
   answerAge,
   federalStaffing,
@@ -702,6 +703,15 @@ export function Board({
             />
           ))}
         </ul>
+      )}
+
+      {/* The paid offer sits under the rows, not over them: a family reads
+          their shortlist first, and only then decides whether to hand the
+          rest of the work to us. */}
+      {rows.length > 0 && (
+        <div className="mt-10">
+          <ReportOffer source="board" searchId={searchId} zip={search.zip} />
+        </div>
       )}
 
       <Spend searchId={searchId} />

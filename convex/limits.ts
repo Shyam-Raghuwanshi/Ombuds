@@ -45,6 +45,22 @@ const LIMITS = {
 
   // Each export writes a file to storage.
   exportPerUser: { kind: "token bucket", rate: 20, period: HOUR, capacity: 6 },
+
+  // A request for a paid report or professional access. Costs nothing to
+  // accept, but every row is a person we have promised to write back to, so a
+  // script must not be able to bury the real ones.
+  leadPerUser: { kind: "token bucket", rate: 5, period: HOUR, capacity: 5 },
+  leadGlobal: { kind: "token bucket", rate: 120, period: HOUR, capacity: 60 },
+
+  // Loading a facility's findings from CMS the first time its public page is
+  // requested. Free in money, but it is CMS's API: a crawler walking the
+  // sitemap must not turn into a bulk download of the citations table.
+  publicRecordPull: { kind: "token bucket", rate: 600, period: HOUR, capacity: 60 },
+
+  // Funnel counting. Generous, because it is a counter; bounded, because a
+  // counter that anyone can increment without limit is not a measurement.
+  eventPerUser: { kind: "token bucket", rate: 240, period: HOUR, capacity: 120 },
+  eventGlobal: { kind: "token bucket", rate: 20_000, period: HOUR, capacity: 5_000 },
 } as const;
 
 export const rateLimiter = new RateLimiter(components.rateLimiter, LIMITS);

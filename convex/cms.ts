@@ -388,6 +388,12 @@ export const replaceDeficiencies = internalMutation({
     for (const doc of existing) await ctx.db.delete(doc._id);
     for (const row of rows) await ctx.db.insert("deficiencies", row);
 
+    const facility = await ctx.db
+      .query("facilities")
+      .withIndex("by_ccn", (q) => q.eq("ccn", ccn))
+      .unique();
+    if (facility) await ctx.db.patch(facility._id, { deficienciesSyncedAt: Date.now() });
+
     const newHarm = firstIngest
       ? []
       : rows
@@ -544,6 +550,63 @@ export const ingestFacilityByCcn = internalAction({
       deficiencies: defs.stored,
       newHarm: defs.newHarm,
     };
+  },
+});
+
+/**
+ * Which of these facilities have never had their findings loaded.
+ *
+ * A legacy row with citations but no sync stamp counts as loaded: it was
+ * pulled before the stamp existed, and the monthly refresh keeps it current.
+ */
+export const unloadedDeficiencies = internalQuery({
+  args: { ccns: v.array(v.string()) },
+  returns: v.array(v.string()),
+  handler: async (ctx, { ccns }) => {
+    const out: string[] = [];
+    for (const ccn of ccns) {
+      const facility = await ctx.db
+        .query("facilities")
+        .withIndex("by_ccn", (q) => q.eq("ccn", ccn))
+        .unique();
+      if (!facility || facility.deficienciesSyncedAt) continue;
+      const any = await ctx.db
+        .query("deficiencies")
+        .withIndex("by_ccn", (q) => q.eq("ccn", ccn))
+        .first();
+      if (!any) out.push(ccn);
+    }
+    return out;
+  },
+});
+
+/**
+ * Load the inspection findings of any facility in `ccns` that has none yet.
+ *
+ * Called when a search shortlists facilities and when a family opens one.
+ * Before this, a ZIP search far from any facility somebody had opened showed
+ * every home with zero harm findings — not because the record was clean, but
+ * because it had never been read. One CMS query per facility, no model call.
+ */
+export const ensureDeficiencies = internalAction({
+  args: { ccns: v.array(v.string()) },
+  returns: v.object({ pulled: v.number(), failed: v.number() }),
+  handler: async (ctx, { ccns }): Promise<{ pulled: number; failed: number }> => {
+    const todo: string[] = await ctx.runQuery(internal.cms.unloadedDeficiencies, {
+      ccns: ccns.slice(0, 50),
+    });
+    let pulled = 0;
+    let failed = 0;
+    for (const ccn of todo) {
+      try {
+        await pullDeficiencies(ctx, ccn);
+        pulled++;
+      } catch (error) {
+        failed++;
+        console.error(`[cms] could not load findings for ${ccn}: ${error}`);
+      }
+    }
+    return { pulled, failed };
   },
 });
 

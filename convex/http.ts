@@ -4,6 +4,7 @@ import { registerStaticRoutes } from "@convex-dev/static-hosting";
 import { components } from "./_generated/api";
 import { auth } from "./auth";
 import { agentmail, amCtx } from "./email";
+import { nursingHomes, robots, sitemapIndex, sitemapPart } from "./seo";
 
 const http = httpRouter();
 
@@ -58,6 +59,15 @@ http.route({
     });
   }),
 });
+
+// --- Public facility pages, for search engines and for families -------------
+// Server-rendered HTML, so the federal record can be found by the name people
+// actually type. See convex/seo.ts.
+http.route({ path: "/robots.txt", method: "GET", handler: robots });
+http.route({ path: "/sitemap.xml", method: "GET", handler: sitemapIndex });
+http.route({ pathPrefix: "/sitemaps/", method: "GET", handler: sitemapPart });
+http.route({ path: "/nursing-homes", method: "GET", handler: nursingHomes });
+http.route({ pathPrefix: "/nursing-homes/", method: "GET", handler: nursingHomes });
 
 // --- Static hosting: the SPA, served at the root ------------------------------
 // Must stay last.

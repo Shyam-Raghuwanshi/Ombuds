@@ -32,8 +32,11 @@ import type * as lib_sendGuard from "../lib/sendGuard.js";
 import type * as lib_severity from "../lib/severity.js";
 import type * as licensing from "../licensing.js";
 import type * as limits from "../limits.js";
+import type * as lib_facilityName from "../lib/facilityName.js";
 import type * as news from "../news.js";
+import type * as revenue from "../revenue.js";
 import type * as searches from "../searches.js";
+import type * as seo from "../seo.js";
 import type * as usage from "../usage.js";
 
 import type {
@@ -58,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   geo: typeof geo;
   http: typeof http;
   "lib/contact": typeof lib_contact;
+  "lib/facilityName": typeof lib_facilityName;
   "lib/firecrawlErrors": typeof lib_firecrawlErrors;
   "lib/letter": typeof lib_letter;
   "lib/licensing": typeof lib_licensing;
@@ -68,7 +72,9 @@ declare const fullApi: ApiFromModules<{
   licensing: typeof licensing;
   limits: typeof limits;
   news: typeof news;
+  revenue: typeof revenue;
   searches: typeof searches;
+  seo: typeof seo;
   usage: typeof usage;
 }>;
 

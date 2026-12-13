@@ -437,6 +437,11 @@ export const startSearchNearZip = action({
 
     const ccns = near.facilities.map((f) => f.ccn);
 
+    // The inspection record has to be on the board before anything is ranked
+    // by it. Findings are loaded lazily, so a shortlist far from anywhere a
+    // family has looked before would otherwise read as twelve clean records.
+    await ctx.scheduler.runAfter(0, internal.cms.ensureDeficiencies, { ccns });
+
     // Discovery first, because these facilities have almost certainly never
     // been looked at. CMS publishes a phone number and nothing else, so until
     // Firecrawl has been out on the open web there is no address to write to
